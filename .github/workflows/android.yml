@@ -48,7 +48,7 @@ jobs:
       - name: Verify build output
         run: |
           AAB=android/app/build/outputs/bundle/release/app-release.aab
-          APK=android/app/build/outputs/apk/release/app-release.apk
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           ls -la "$AAB" "$APK"
           echo "--- web app inside bundle"
           unzip -l "$AAB" | grep -E "assets/public/(index.html|fonts/)" 
@@ -65,4 +65,4 @@ jobs:
           name: crib-counter-android
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/*.apk
