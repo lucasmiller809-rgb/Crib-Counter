@@ -45,6 +45,21 @@ jobs:
           fi
           ./gradlew --no-daemon bundleRelease assembleRelease
 
+      - name: Verify build output
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -la "$AAB" "$APK"
+          echo "--- web app inside bundle"
+          unzip -l "$AAB" | grep -E "assets/public/(index.html|fonts/)" 
+          unzip -p "$AAB" base/assets/public/index.html | grep -c "Cribbage"
+          echo "--- package and version"
+          AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $AAPT2 dump badging "$APK" | head -3 || true
+          echo "--- signature"
+          jarsigner -verify -certs "$AAB" | tail -3 || true
+          keytool -printcert -jarfile "$AAB" | head -6 || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: crib-counter-android
