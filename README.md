@@ -11,28 +11,27 @@ assets/       source icon and splash (1024 px icon, 2732 px splash)
 capacitor.config.json
 ```
 
-## 1. Before anything else
+## 1. Building the Android app (automatic, on GitHub)
 
-1. Install Node.js 20 or newer, then run `npm install` in this folder.
-2. Open `capacitor.config.json` and change `appId` from `com.example.cribcounter`
-   to an ID you own, such as `com.yourname.cribcounter`. **Both stores lock this ID
-   forever after your first upload.** After you change it, run:
-   ```
-   npx cap sync
-   ```
-   On Android, also update `applicationId` and `namespace` in
-   `android/app/build.gradle` to the same value.
-3. If you'd like another name, change `appName` too.
+Every push to `main` builds the app on GitHub. Go to the **Actions** tab, open the
+latest "Build Android app" run, and download **crib-counter-android** at the bottom.
+Inside you'll find:
 
-If you edit `www/index.html` later, run `npx cap sync` again to copy it into both projects.
+- `app-release.aab`, the file you upload to Google Play
+- `app-release.apk`, which you can install straight onto an Android phone to try it
+
+Builds are signed only when the repository secrets `KEYSTORE_BASE64` and
+`KEYSTORE_PASSWORD` are set (Settings → Secrets and variables → Actions).
+Without them, the build is unsigned and Google Play will reject it.
+
+App ID: `io.github.lucasmiller809rgb.cribcounter`. Never change it after
+the first upload.
+
+If you edit `www/index.html`, run `npx cap sync` and push.
 
 ## 2. Google Play ($25 one-time)
 
-1. Install Android Studio, then run `npx cap open android`.
-2. Try it on an emulator or a phone with **Run ▶**.
-3. **Build → Generate Signed App Bundle → Android App Bundle**. Create a new
-   keystore and back it up. Losing it means you can't ship updates.
-4. In the Google Play Console (play.google.com/console), create the app, upload
+1. In the Google Play Console (play.google.com/console), create the app, upload
    the `.aab` and fill in the store listing (see section 4). Then complete the
    content rating and Data safety forms. For Data safety, choose "No data collected".
 5. New personal developer accounts must run a closed test with at least 12 testers
