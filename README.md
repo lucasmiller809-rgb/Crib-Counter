@@ -20,8 +20,8 @@ Inside you'll find:
 - `app-release.aab`, the file you upload to Google Play
 - `app-release.apk`, which you can install straight onto an Android phone to try it
 
-Builds are signed only when the repository secrets `KEYSTORE_BASE64` and
-`KEYSTORE_PASSWORD` are set (Settings → Secrets and variables → Actions).
+Builds are signed only when the repository secrets `KEYSTOREBASE64` and
+`KEYSTOREPASSWORD` are set (Settings → Secrets and variables → Actions).
 Without them, the build is unsigned and Google Play will reject it.
 
 App ID: `io.github.lucasmiller809rgb.cribcounter`. Never change it after
