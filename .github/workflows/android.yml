@@ -35,8 +35,7 @@ jobs:
         run: |
           chmod +x gradlew
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            CLEAN=$(printf %s "$KEYSTORE_BASE64" | tr -d ' 
-	')
+            CLEAN=$(printf %s "$KEYSTORE_BASE64" | tr -d '[:space:]')
             echo "Key secret length: ${#CLEAN} characters (expected 3544)"
             if ! printf %s "$CLEAN" | base64 -d > "$RUNNER_TEMP/upload-key.p12" 2>/dev/null; then
               echo "::error::KEYSTOREBASE64 is not valid. It must be only the long line from the secrets file, copied in full."
