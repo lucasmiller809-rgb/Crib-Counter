@@ -41,7 +41,9 @@ jobs:
             export KEY_PASSWORD="$KEYSTORE_PASSWORD"
             echo "Signing with the upload key."
           else
-            echo "::warning::Signing secrets are not set, so this build is UNSIGNED and cannot be uploaded to Google Play."
+            [ -z "$KEYSTORE_BASE64" ] && echo "::warning::Secret KEYSTORE_BASE64 is missing or empty."
+            [ -z "$KEYSTORE_PASSWORD" ] && echo "::warning::Secret KEYSTORE_PASSWORD is missing or empty."
+            echo "::warning::This build is UNSIGNED and cannot be uploaded to Google Play."
           fi
           ./gradlew --no-daemon bundleRelease assembleRelease
 
