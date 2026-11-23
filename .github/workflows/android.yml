@@ -26,19 +26,23 @@ jobs:
           npm ci
           npx cap sync android
 
-      - name: Restore signing key
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
-
-      - name: Build signed app bundle (.aab) and APK
+      - name: Build app bundle (.aab) and APK
         working-directory: android
         env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload-key.p12"
+            export KEYSTORE_PATH="$RUNNER_TEMP/upload-key.p12"
+            export KEY_ALIAS=cribcounter
+            export KEY_PASSWORD="$KEYSTORE_PASSWORD"
+            echo "Signing with the upload key."
+          else
+            echo "::warning::Signing secrets are not set, so this build is UNSIGNED and cannot be uploaded to Google Play."
+          fi
           ./gradlew --no-daemon bundleRelease assembleRelease
 
       - uses: actions/upload-artifact@v4
