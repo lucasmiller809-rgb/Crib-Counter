@@ -34,7 +34,7 @@ If you edit `www/index.html`, run `npx cap sync` and push.
 1. In the Google Play Console (play.google.com/console), create the app, upload
    the `.aab` and fill in the store listing (see section 4). Then complete the
    content rating and Data safety forms. For Data safety, choose "No data collected".
-5. New personal developer accounts must run a closed test with at least 12 testers
+2. New personal developer accounts must run a closed test with at least 12 testers
    for 14 days before they can publish to production.
 
 ## 3. Apple App Store ($99/year, needs a Mac)
