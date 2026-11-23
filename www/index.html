@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#4a2e1c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cribbage counter</title>
+<style>
+/* VOICE: warm, quick, table-side; a tool you glance at between hands.
+   IDEA: a three-track walnut cribbage board with real pegs.
+   PICTURE: the board itself, 120 holes per player, front and back pegs leapfrogging.
+   COLOUR and TYPE: walnut and maple wood, red/blue/green pegs; Barlow Semi Condensed for scores, Inter for text.
+   LAYOUT: board on top, three player cards with point pads, toolbar of undo / next deal / new game. */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe2cf,#17110d);--card:light-dark(#fbf5ec,#231a14);--ink:light-dark(#2a1c12,#f3e8da);
+  --mute:light-dark(#7a6552,#b5a08b);--line:light-dark(#dcc8ae,#3a2c22);
+  --wood:#4a2e1c;--wood2:#5d3a24;--hole:#1f130b;
+  --p0:#d8343a;--p1:#2f6fd6;--p2:#2a9a58}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,12px,env(safe-area-inset-left))}
+html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}
+h1{font:700 34px/1.05 "Barlow Semi Condensed",sans-serif;margin:0}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.order{color:var(--mute);font-size:14px}
+.order b{color:var(--ink);font-weight:600}
+.board{background:linear-gradient(180deg,var(--wood2),var(--wood));border-radius:14px;padding:10px;box-shadow:0 2px 0 #ffffff22 inset,0 10px 24px #0004}
+.fig{position:relative;height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button{font:600 16px/1 Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+.tools .warn{border-color:var(--p0);color:var(--p0)}
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;border-top:6px solid var(--c)}
+.head{display:flex;align-items:center;gap:8px}
+.name{flex:1;font:600 17px Inter,sans-serif;border:0;background:transparent;color:var(--ink);padding:4px 0;border-bottom:1px dashed transparent;width:100%}
+.name:hover,.name:focus{border-bottom-color:var(--line);outline:none}
+.crib{font-size:13px;font-weight:600;background:var(--c);color:#fff;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.score{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px}
+.num{font:700 clamp(44px,8vw,60px)/1 "Barlow Semi Condensed",sans-serif;color:var(--c);font-variant-numeric:tabular-nums}
+.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.12)}}
+.meta{color:var(--mute);font-size:14px;line-height:1.3}
+.meta b{color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:var(--c);border-radius:9px;transition:width .3s}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{padding:0;font-size:17px}
+.pad .q{background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.pad input{grid-column:span 2;min-height:44px;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink);width:100%}
+.pad .add{background:var(--c);color:#fff;border-color:transparent}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+.log{margin-top:16px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px}
+.log span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.log span b{color:var(--c)}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.dlg.on{display:flex}
+.dlg>div{background:var(--card);border-radius:16px;padding:24px;max-width:380px;width:100%;border-top:8px solid var(--c)}
+.dlg h2{font:700 36px/1.05 "Barlow Semi Condensed",sans-serif;margin:0 0 8px;color:var(--c)}
+.dlg p{margin:0 0 6px}
+.dlg .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.dlg .go{background:var(--c);color:#fff;border-color:transparent}
+@media(max-width:760px){.players{grid-template-columns:minmax(0,1fr)}.fig{height:200px}}
+@media(prefers-reduced-motion:reduce){.bump{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Cribbage</h1>
+    <div class="order" id="order"></div>
+  </div>
+  <div class="board"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Cribbage board"></svg></div></div>
+  <div class="tools">
+    <button id="undo">Undo</button>
+    <button id="deal">Next deal</button>
+    <button id="reset">New game</button>
+  </div>
+  <div class="players" id="players"></div>
+  <div class="log" id="log"></div>
+  <p class="note">First to 121 wins. Under 91 at the finish is a skunk, under 61 a double skunk. Tap a name to rename. Scores are saved on this device.</p>
+</div>
+
+<div class="dlg" id="dlg"><div id="dlgBox">
+  <h2 id="wTitle"></h2>
+  <div id="wBody"></div>
+  <div class="row"><button class="go" id="again">New game</button><button id="wUndo">Undo last score</button></div>
+</div></div>
+
+<script>
+{
+const COLORS=['var(--p0)','var(--p1)','var(--p2)'];
+const KEY='crib3-v1';
+const fresh=old=>({
+  players:[0,1,2].map(i=>({name:old?old.players[i].name:['Red','Blue','Green'][i],score:0,prev:0,wins:old?old.players[i].wins:0})),
+  dealer:old?(old.dealer+1)%3:0,deals:1,hist:[],log:[],over:false
+});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.players||S.players.length!==3)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const snap=()=>{S.hist.push(JSON.stringify({p:S.players.map(p=>[p.score,p.prev,p.wins]),d:S.dealer,n:S.deals,l:S.log.length,o:S.over}));if(S.hist.length>200)S.hist.shift()};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let bumped=-1;
+
+/* board */
+const svg=$('svg'),fig=$('fig');
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight;
+  const m=8,start=Math.max(18,W*.04);
+  const avail=W-2*m-start, step=avail/(59+11*.8), gap=step*.8;
+  const xh=i=>m+start+(i-1)*step+Math.floor((i-1)/5)*gap+step*.2;
+  const mid=H/2, rh=(mid-22)/3;
+  const yTop=p=>12+rh*(p+.5), yBot=p=>H-12-rh*(p+.5);
+  const sx=m+start/2-2;
+  const pos=(p,h)=>{
+    if(h<=0)return[sx,yTop(p)];
+    if(h>=121)return[sx,mid];
+    if(h<=60)return[xh(h),yTop(p)];
+    return[xh(121-h),yBot(p)];
+  };
+  const r=Math.max(1.3,Math.min(step*.26,3));
+  let o='';
+  // lane tints
+  for(let p=0;p<3;p++){
+    o+=`<rect x="${m+start-2}" y="${yTop(p)-rh/2+1}" width="${W-2*m-start+4}" height="${rh-2}" rx="4" fill="${COLORS[p]}" opacity=".13"/>`;
+    o+=`<rect x="${m+start-2}" y="${yBot(p)-rh/2+1}" width="${W-2*m-start+4}" height="${rh-2}" rx="4" fill="${COLORS[p]}" opacity=".13"/>`;
+  }
+  // holes
+  for(let p=0;p<3;p++){
+    for(let h=1;h<=120;h++){const[x,y]=pos(p,h);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="var(--hole)"/>`}
+    const[x0,y0]=pos(p,0);o+=`<circle cx="${x0}" cy="${y0}" r="${r}" fill="var(--hole)"/>`;
+  }
+  o+=`<circle cx="${sx}" cy="${mid}" r="${r*1.8}" fill="var(--hole)" stroke="#e9c99a55"/>`;
+  // skunk line between 90 and 91 (bottom lane), and 60/61 turn
+  const sk=(xh(30)+xh(31))/2;
+  o+=`<line x1="${sk}" x2="${sk}" y1="${mid+6}" y2="${H-8}" stroke="#f0d2a6" stroke-width="1.5" stroke-dasharray="3 3" opacity=".8"/>`;
+  const fs=W<520?10:12;
+  o+=`<text x="${sk}" y="${mid+2}" text-anchor="middle" font-size="${fs}" fill="#f0d2a6" font-family="Inter">skunk line 91</text>`;
+  o+=`<text x="${m+start}" y="${mid+4}" font-size="${fs}" fill="#f0d2a6aa" font-family="Inter">◀ 121</text>`;
+  o+=`<text x="${W-m}" y="${mid+4}" text-anchor="end" font-size="${fs}" fill="#f0d2a6aa" font-family="Inter">${W<520?'61 ▼':'60 · turn · 61 ▼'}</text>`;
+  // pegs
+  const pr=Math.max(3.2,Math.min(step*.46,5.5));
+  S.players.forEach((pl,p)=>{
+    const[bx,by]=pos(p,pl.prev),[fx,fy]=pos(p,pl.score);
+    if(pl.prev!==pl.score)o+=`<circle cx="${bx}" cy="${by}" r="${pr*.85}" fill="${COLORS[p]}" opacity=".55" stroke="#000" stroke-opacity=".35"/>`;
+    o+=`<circle cx="${fx}" cy="${fy+1}" r="${pr}" fill="#0007"/><circle cx="${fx}" cy="${fy}" r="${pr}" fill="${COLORS[p]}" stroke="#fff" stroke-width="1.2"/>`;
+  });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+
+/* players */
+const QUICK=[1,2,3,4,5,6,8,10,12,16];
+function renderPlayers(){
+  $('players').innerHTML=S.players.map((pl,i)=>`
+  <section class="pl" style="--c:${COLORS[i]}">
+    <div class="head">
+      <input class="name" id="name${i}" value="${esc(pl.name)}" maxlength="16" aria-label="Player ${i+1} name">
+      ${S.dealer===i?'<span class="crib">Dealer · crib</span>':''}
+    </div>
+    <div class="score"><span class="num${bumped===i?' bump':''}" id="num${i}">${pl.score}</span>
+      <span class="meta">${pl.score>=121?'<b>Winner</b>':`<b>${121-pl.score}</b> to go`}<br>${pl.score!==pl.prev?`last +${pl.score-pl.prev}`:'&nbsp;'}${pl.wins?` · ${pl.wins} won`:''}</span></div>
+    <div class="bar"><i style="width:${Math.min(100,pl.score/121*100)}%"></i></div>
+    <div class="pad">
+      ${QUICK.map(n=>`<button class="q" data-p="${i}" data-n="${n}" aria-label="Add ${n} to ${esc(pl.name)}">${n}</button>`).join('')}
+      <input type="number" inputmode="numeric" min="0" max="29" placeholder="pts" id="in${i}" aria-label="Custom points for ${esc(pl.name)}">
+    </div>
+  </section>`).join('');
+}
+function renderRest(){
+  const d=S.dealer,order=[1,2,0].map(k=>S.players[(d+k)%3].name);
+  $('order').innerHTML=`Deal ${S.deals} · count <b>${esc(order[0])}</b> → <b>${esc(order[1])}</b> → <b>${esc(order[2])}</b> + crib`;
+  $('undo').disabled=!S.hist.length;
+  $('log').innerHTML=S.log.slice(-12).reverse().map(e=>`<span style="--c:${COLORS[e.p]}"><b>+${e.n}</b> ${esc(S.players[e.p].name)}</span>`).join('');
+  const w=S.players.findIndex(p=>p.score>=121);
+  const dlg=$('dlg');
+  if(S.over&&w>-1){
+    const pl=S.players[w];
+    $('dlgBox').style.setProperty('--c',COLORS[w]);
+    $('wTitle').textContent=pl.name+' wins';
+    $('wBody').innerHTML=S.players.map((p,i)=>i===w?'':`<p><b>${esc(p.name)}</b>: ${p.score}${p.score<61?' — double skunked':p.score<91?' — skunked':''}</p>`).join('')+`<p class="meta">Games won: ${S.players.map(p=>esc(p.name)+' '+p.wins).join(' · ')}</p>`;
+    dlg.classList.add('on');
+  }else dlg.classList.remove('on');
+}
+function render(){renderPlayers();renderRest();draw();bumped=-1;save()}
+
+function add(p,n){
+  n=Math.round(n);
+  if(S.over||!(n>0)||n>29)return;
+  snap();
+  const pl=S.players[p];
+  pl.prev=pl.score;pl.score=Math.min(121,pl.score+n);
+  S.log.push({p,n});if(S.log.length>60)S.log.shift();
+  if(pl.score>=121){S.over=true;pl.wins++}
+  bumped=p;render();
+}
+function undo(){
+  if(!S.hist.length)return;
+  const h=JSON.parse(S.hist.pop());
+  S.players.forEach((p,i)=>{[p.score,p.prev,p.wins]=h.p[i]});
+  S.dealer=h.d;S.deals=h.n;S.log.length=Math.min(S.log.length,h.l);S.over=h.o;
+  render();
+}
+
+$('players').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-n]');if(!b)return;
+  add(+b.dataset.p,+b.dataset.n);
+});
+$('players').addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const t=e.target;
+  if(t.id&&t.id.startsWith('in')){add(+t.id.slice(2),+t.value);t.value=''}
+  if(t.classList.contains('name'))t.blur();
+});
+$('players').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.classList.contains('name')){S.players[+t.id.slice(4)].name=t.value.trim()||'Player';renderRest();save()}
+  else if(t.id&&t.id.startsWith('in')&&t.value){const i=+t.id.slice(2),v=+t.value;t.value='';add(i,v)}
+});
+$('undo').onclick=undo;
+$('wUndo').onclick=undo;
+$('deal').onclick=()=>{if(S.over)return;snap();S.dealer=(S.dealer+1)%3;S.deals++;render()};
+let armed=0;
+$('reset').onclick=()=>{
+  const b=$('reset');
+  if(!armed){armed=setTimeout(()=>{armed=0;b.textContent='New game';b.classList.remove('warn')},3000);b.textContent='Tap again to reset';b.classList.add('warn');return}
+  clearTimeout(armed);armed=0;b.textContent='New game';b.classList.remove('warn');
+  S=fresh(S);render();
+};
+$('again').onclick=()=>{S=fresh(S);render()};
+render();
+}
+</script>
+</body>
+</html>
