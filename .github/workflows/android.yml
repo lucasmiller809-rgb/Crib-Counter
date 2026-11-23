@@ -35,7 +35,17 @@ jobs:
         run: |
           chmod +x gradlew
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload-key.p12"
+            CLEAN=$(printf %s "$KEYSTORE_BASE64" | tr -d ' 
+	')
+            echo "Key secret length: ${#CLEAN} characters (expected 3544)"
+            if ! printf %s "$CLEAN" | base64 -d > "$RUNNER_TEMP/upload-key.p12" 2>/dev/null; then
+              echo "::error::KEYSTOREBASE64 is not valid. It must be only the long line from the secrets file, copied in full."
+              exit 1
+            fi
+            if ! keytool -list -keystore "$RUNNER_TEMP/upload-key.p12" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+              echo "::error::The key file decoded, but KEYSTOREPASSWORD does not open it. Re-paste the password."
+              exit 1
+            fi
             export KEYSTORE_PATH="$RUNNER_TEMP/upload-key.p12"
             export KEY_ALIAS=cribcounter
             export KEY_PASSWORD="$KEYSTORE_PASSWORD"
