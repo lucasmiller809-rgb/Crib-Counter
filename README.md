@@ -71,6 +71,10 @@ the real thing.
 
 ## 5. Privacy policy
 
+The policy text is in `PRIVACY.md`. Store images (icon, feature graphic,
+screenshots) are in `store/`.
+
+
 Both stores ask for a privacy policy URL. Host this text anywhere public, such as
 a GitHub gist or Google Sites:
 
